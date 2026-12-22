@@ -1,12 +1,26 @@
 
 {
+  "id": "/PURGABHA_BILLING_APP/",
   "name": "PURGABHA HOUSE RJ 18 Billing",
-  "short_name": "PURGABHA",
-  "description": "Official Billing Management App",
+  "short_name": "PH RJ18 POS",
+  "description": "Premium Billing and Inventory Management App",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#171717",
-  "theme_color": "#171717"
+  "background_color": "#111111",
+  "theme_color": "#111111",
+  "categories": [
+    "business",
+    "finance",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }
