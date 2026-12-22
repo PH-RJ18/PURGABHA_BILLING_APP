@@ -4,135 +4,168 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#171717">
+  <meta name="theme-color" content="#111111">
 
   <title>PURGABHA HOUSE RJ 18 | Billing</title>
 
-  <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="style.css">
-
+  <link rel="manifest" href="manifest.json">
 </head>
 
 <body>
 
-  <div id="app">
+  <!-- LOGIN SCREEN -->
+  <section id="loginScreen" class="login-screen">
+    <div class="login-box">
+      <div class="brand-mark">PH</div>
+      <p class="eyebrow">PURGABHA HOUSE RJ 18</p>
+      <h1>OWNER LOGIN</h1>
+      <p class="muted">Premium Billing & POS System</p>
 
-    <!-- LOGIN SCREEN -->
-    <section id="loginScreen" class="login-screen">
+      <form id="loginForm">
+        <label for="email">Email Address</label>
+        <input
+          type="email"
+          id="email"
+          placeholder="Owner email"
+          autocomplete="username"
+          required
+        >
 
-      <div class="brand">
-        <h1>PURGABHA</h1>
-        <p>HOUSE RJ 18</p>
-        <span>OFFICIAL BILLING SYSTEM</span>
+        <label for="password">Password</label>
+        <input
+          type="password"
+          id="password"
+          placeholder="Password"
+          autocomplete="current-password"
+          required
+        >
+
+        <button type="submit" id="loginBtn">
+          LOGIN TO DASHBOARD
+        </button>
+
+        <p id="loginMessage" role="alert"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- MAIN APPLICATION -->
+  <div id="dashboardScreen" hidden>
+
+    <header class="topbar">
+      <div>
+        <div class="brand-name">PURGABHA HOUSE RJ 18</div>
+        <small>Billing & POS Management</small>
       </div>
 
-      <div class="login-box">
-        <h2>Owner Login</h2>
-        <p>Welcome back!</p>
+      <button id="logoutBtn" class="logout-btn">
+        LOGOUT
+      </button>
+    </header>
 
-        <form id="loginForm">
+    <div class="app-layout">
 
-          <label>Email Address</label>
-          <input
-            type="email"
-            id="email"
-            placeholder="Enter owner email"
-            required
-          >
+      <!-- SIDEBAR -->
+      <aside class="sidebar">
+        <p class="menu-label">MAIN MENU</p>
 
-          <label>Password</label>
-          <input
-            type="password"
-            id="password"
-            placeholder="Enter password"
-            required
-          >
+        <button class="nav-item active" data-page="dashboard">
+          Dashboard
+        </button>
 
-          <button type="submit" id="loginBtn">
-            LOGIN TO DASHBOARD
-          </button>
+        <button class="nav-item" data-page="billing">
+          Create New Bill
+        </button>
 
-          <p id="loginMessage"></p>
+        <button class="nav-item" data-page="products">
+          Products & Stock
+        </button>
 
-        </form>
-      </div>
+        <button class="nav-item" data-page="history">
+          Bill History
+        </button>
 
-    </section>
+        <button class="nav-item" data-page="reports">
+          Sales Reports
+        </button>
 
-    <!-- MAIN DASHBOARD -->
-    <section id="dashboardScreen" hidden>
+        <p class="menu-label">SETTINGS</p>
 
-      <header class="topbar">
-        <div>
-          <h2>PURGABHA</h2>
-          <small>HOUSE RJ 18</small>
-        </div>
+        <button class="nav-item" data-page="payment">
+          Payment QR Settings
+        </button>
 
-        <button id="logoutBtn">LOGOUT</button>
-      </header>
+        <button class="nav-item" data-page="printer">
+          Printer Settings
+        </button>
 
-      <main class="dashboard">
+        <button class="nav-item" data-page="settings">
+          Business Settings
+        </button>
+      </aside>
 
-        <div class="welcome">
-          <h1>Dashboard</h1>
-          <p>Manage your store billing</p>
-        </div>
+      <!-- MAIN CONTENT -->
+      <main class="main-content">
 
-        <div class="stats">
-
-          <div class="stat-card">
-            <span>Today's Sales</span>
-            <h2 id="todaySales">₹0.00</h2>
+        <section class="welcome-section">
+          <div>
+            <p class="eyebrow">OWNER PANEL</p>
+            <h1 id="pageTitle">Dashboard</h1>
+            <p class="muted" id="pageSubtitle">
+              Manage your store operations.
+            </p>
           </div>
+        </section>
 
-          <div class="stat-card">
+        <!-- DASHBOARD STATS -->
+        <section class="stats-grid" id="dashboardStats">
+
+          <article class="stat-card">
+            <span>Total Sales</span>
+            <h2 id="totalSales">₹0</h2>
+          </article>
+
+          <article class="stat-card">
             <span>Total Bills</span>
             <h2 id="totalBills">0</h2>
-          </div>
+          </article>
 
-          <div class="stat-card">
-            <span>Total Products</span>
+          <article class="stat-card">
+            <span>Pending Payments</span>
+            <h2 id="pendingPayments">₹0</h2>
+          </article>
+
+          <article class="stat-card">
+            <span>Products</span>
             <h2 id="totalProducts">0</h2>
-          </div>
+          </article>
 
-        </div>
+        </section>
 
-        <div class="action-grid">
-
-          <button class="action-card" data-page="billing">
-            <span>＋</span>
-            CREATE NEW BILL
-          </button>
-
-          <button class="action-card" data-page="products">
-            <span>▣</span>
-            MANAGE PRODUCTS
-          </button>
-
-          <button class="action-card" data-page="history">
-            <span>◷</span>
-            BILL HISTORY
-          </button>
-
-          <button class="action-card" data-page="reports">
-            <span>▤</span>
-            SALES REPORTS
-          </button>
-
-        </div>
-
+        <!-- DYNAMIC PAGE -->
         <section id="pageContent" class="page-content">
-          <h2>Recent Activity</h2>
-          <p>Your recent bills will appear here.</p>
+          <div class="welcome-card">
+            <h2>Welcome to your store.</h2>
+            <p>
+              Your billing, inventory and sales management
+              will be available here.
+            </p>
+          </div>
         </section>
 
       </main>
+    </div>
 
-    </section>
+    <footer class="app-footer">
+      PURGABHA HOUSE RJ 18 · PREMIUM POS
+    </footer>
 
   </div>
 
-  <script type="module" src="app.js"></script>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script type="module" src="./app.js"></script>
 
 </body>
 </html>
