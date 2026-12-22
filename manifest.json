@@ -1,0 +1,12 @@
+
+{
+  "name": "PURGABHA HOUSE RJ 18 Billing",
+  "short_name": "PURGABHA",
+  "description": "Official Billing Management App",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#171717",
+  "theme_color": "#171717"
+}
