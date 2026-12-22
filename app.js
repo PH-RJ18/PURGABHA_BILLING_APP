@@ -26,9 +26,10 @@ loginForm.addEventListener("submit", async (e) => {
 
   try {
     await signInWithEmailAndPassword(auth, email, password);
-  } catch (error) {
-    loginMessage.textContent = "Login failed. Check your email and password.";
-  } finally {
+  } } catch (error) {
+  console.error("LOGIN ERROR:", error);
+  loginMessage.textContent = error.code + " — " + error.message;
+}finally {
     loginBtn.disabled = false;
     loginBtn.textContent = "LOGIN TO DASHBOARD";
   }
