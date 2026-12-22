@@ -1,33 +1,26 @@
 
-<svg xmlns="http://www.w3.org/2000/svg"
- width="512" height="512" viewBox="0 0 512 512">
-
- <rect width="512" height="512" rx="100"
- fill="#171717"/>
-
- <rect x="35" y="35" width="442" height="442"
- rx="75" fill="none" stroke="#D8C5A5"
- stroke-width="5"/>
-
- <text x="256" y="235"
- text-anchor="middle"
- font-family="Arial"
- font-size="125"
- font-weight="bold"
- fill="#D8C5A5">PH</text>
-
- <text x="256" y="310"
- text-anchor="middle"
- font-family="Arial"
- font-size="37"
- letter-spacing="5"
- fill="#D8C5A5">RJ 18</text>
-
- <text x="256" y="375"
- text-anchor="middle"
- font-family="Arial"
- font-size="21"
- letter-spacing="4"
- fill="#D8C5A5">BILLING</text>
-
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="110" fill="#111111"/>
+  <rect x="28" y="28" width="456" height="456" rx="90"
+        fill="none" stroke="#C8B38A" stroke-width="8"/>
+  <text x="256" y="225"
+        text-anchor="middle"
+        font-family="Arial, sans-serif"
+        font-size="112"
+        font-weight="bold"
+        fill="#C8B38A">PH</text>
+  <path d="M125 270 H387" stroke="#C8B38A" stroke-width="7"/>
+  <text x="256" y="335"
+        text-anchor="middle"
+        font-family="Arial, sans-serif"
+        font-size="43"
+        font-weight="bold"
+        letter-spacing="5"
+        fill="#C8B38A">RJ 18</text>
+  <text x="256" y="390"
+        text-anchor="middle"
+        font-family="Arial, sans-serif"
+        font-size="20"
+        letter-spacing="3"
+        fill="#FFFFFF">BILLING APP</text>
 </svg>
