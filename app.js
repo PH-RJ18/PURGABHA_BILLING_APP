@@ -15,6 +15,8 @@ import {
   setDoc,
   getDoc,
   updateDoc,
+  deleteDoc,
+  runTransaction,
   serverTimestamp,
   query,
   orderBy
@@ -29,14 +31,6 @@ import {
 
 // ELEMENTS
 const $ = (id) => document.getElementById(id);
-
-const loginScreen = $("loginScreen");
-const dashboardScreen = $("dashboardScreen");
-const loginForm = $("loginForm");
-const loginMessage = $("loginMessage");
-const loginBtn = $("loginBtn");
-const logoutBtn = $("logoutBtn");
-const pageContent = $("pageContent");
 
 let currentUser = null;
 let products = [];
@@ -75,13 +69,25 @@ function notify(message) {
   }, 3000);
 }
 
+function confirmAction(message) {
+  return window.confirm(message);
+}
+
+function getMRP(product) {
+  return Number(product.mrp ?? product.price ?? 0);
+}
+
+function getRetail(product) {
+  return Number(product.retailPrice ?? product.price ?? 0);
+}
+
 // LOGIN
-loginForm.addEventListener("submit", async (event) => {
+$("loginForm").addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  loginBtn.disabled = true;
-  loginBtn.textContent = "PLEASE WAIT...";
-  loginMessage.textContent = "";
+  $("loginBtn").disabled = true;
+  $("loginBtn").textContent = "PLEASE WAIT...";
+  $("loginMessage").textContent = "";
 
   try {
     await signInWithEmailAndPassword(
@@ -91,16 +97,16 @@ loginForm.addEventListener("submit", async (event) => {
     );
   } catch (error) {
     console.error(error);
-    loginMessage.textContent =
+    $("loginMessage").textContent =
       `${error.code || "Error"}: ${error.message}`;
   } finally {
-    loginBtn.disabled = false;
-    loginBtn.textContent = "LOGIN TO DASHBOARD";
+    $("loginBtn").disabled = false;
+    $("loginBtn").textContent = "LOGIN TO DASHBOARD";
   }
 });
 
-if (logoutBtn) {
-  logoutBtn.addEventListener("click", async () => {
+if ($("logoutBtn")) {
+  $("logoutBtn").addEventListener("click", async () => {
     await signOut(auth);
   });
 }
@@ -110,8 +116,8 @@ onAuthStateChanged(auth, async (user) => {
   currentUser = user;
 
   if (user) {
-    loginScreen.hidden = true;
-    dashboardScreen.hidden = false;
+    $("loginScreen").hidden = true;
+    $("dashboardScreen").hidden = false;
 
     try {
       await loadAllData();
@@ -121,14 +127,17 @@ onAuthStateChanged(auth, async (user) => {
       notify("Database error: " + error.message);
     }
   } else {
-    loginScreen.hidden = false;
-    dashboardScreen.hidden = true;
+    $("loginScreen").hidden = false;
+    $("dashboardScreen").hidden = true;
   }
 });
 
 // DATABASE
 async function loadAllData() {
-  const productSnapshot = await getDocs(collection(db, "products"));
+  const productSnapshot = await getDocs(
+    collection(db, "products")
+  );
+
   products = productSnapshot.docs.map((item) => ({
     id: item.id,
     ...item.data()
@@ -143,7 +152,9 @@ async function loadAllData() {
     ...item.data()
   }));
 
-  const settingsSnapshot = await getDoc(doc(db, "settings", "store"));
+  const settingsSnapshot = await getDoc(
+    doc(db, "settings", "store")
+  );
 
   settings = settingsSnapshot.exists()
     ? settingsSnapshot.data()
@@ -155,9 +166,7 @@ async function loadAllData() {
 function updateDashboardStats() {
   const today = new Date().toLocaleDateString("en-IN");
 
-  const todayBills = bills.filter((bill) =>
-    bill.date === today
-  );
+  const todayBills = bills.filter((bill) => bill.date === today);
 
   const sales = todayBills.reduce(
     (sum, bill) => sum + Number(bill.total || 0), 0
@@ -194,7 +203,7 @@ function showPage(page) {
     dashboard: ["Dashboard", "Store overview"],
     billing: ["Create New Bill", "Prepare a customer invoice"],
     products: ["Products & Stock", "Manage your inventory"],
-    history: ["Bill History", "View saved transactions"],
+    history: ["Bill History", "View and manage transactions"],
     reports: ["Sales Reports", "Review store performance"],
     payment: ["Payment QR Settings", "Manage online payment QR"],
     printer: ["Printer Settings", "Choose your receipt layout"],
@@ -205,7 +214,6 @@ function showPage(page) {
 
   $("pageTitle").textContent = title[0];
   $("pageSubtitle").textContent = title[1];
-
   $("dashboardStats").hidden = page !== "dashboard";
 
   const renderers = {
@@ -224,7 +232,7 @@ function showPage(page) {
 
 // DASHBOARD
 function renderDashboard() {
-  pageContent.innerHTML = `
+  $("pageContent").innerHTML = `
     <div class="welcome-card">
       <h2>Welcome to PURGABHA HOUSE RJ 18</h2>
       <p>Your billing and inventory workspace is ready.</p>
@@ -237,24 +245,41 @@ function renderDashboard() {
 }
 
 // PRODUCTS
-function renderProducts() {
-  pageContent.innerHTML = `
-    <h2>Add New Product</h2>
+function renderProducts(editing = null) {
+  $("pageContent").innerHTML = `
+    <h2>${editing ? "Edit Product" : "Add New Product"}</h2>
 
     <form id="productForm">
       <label>Product Name</label>
-      <input id="productName" required placeholder="Product name">
+      <input id="productName" required placeholder="Product name"
+        value="${escapeHTML(editing?.name || "")}">
 
       <label>SKU / Product Code</label>
-      <input id="productSku" placeholder="Optional">
+      <input id="productSku" placeholder="Optional"
+        value="${escapeHTML(editing?.sku || "")}">
 
-      <label>Selling Price (₹)</label>
-      <input id="productPrice" type="number" min="0.01" step="0.01" required>
+      <label>MRP (₹)</label>
+      <input id="productMRP" type="number" min="0.01"
+        step="0.01" required
+        value="${editing ? getMRP(editing) : ""}">
+
+      <label>Retail / Selling Price (₹)</label>
+      <input id="productRetail" type="number" min="0.01"
+        step="0.01" required
+        value="${editing ? getRetail(editing) : ""}">
 
       <label>Available Stock</label>
-      <input id="productStock" type="number" min="0" step="1" required>
+      <input id="productStock" type="number" min="0"
+        step="1" required
+        value="${editing ? Number(editing.stock || 0) : ""}">
 
-      <button type="submit">SAVE PRODUCT</button>
+      <button type="submit">
+        ${editing ? "UPDATE PRODUCT" : "SAVE PRODUCT"}
+      </button>
+
+      ${editing ? `
+        <button type="button" id="cancelEdit">CANCEL</button>
+      ` : ""}
     </form>
 
     <br>
@@ -262,36 +287,71 @@ function renderProducts() {
     <div id="productList"></div>
   `;
 
-  $("productForm").onsubmit = saveProduct;
+  $("productForm").onsubmit = (event) =>
+    saveProduct(event, editing?.id);
+
+  if (editing) {
+    $("cancelEdit").onclick = () => renderProducts();
+  }
+
   drawProducts();
 }
 
-async function saveProduct(event) {
+async function saveProduct(event, productId = null) {
   event.preventDefault();
 
   const name = $("productName").value.trim();
-  const price = Number($("productPrice").value);
+  const sku = $("productSku").value.trim();
+  const mrp = Number($("productMRP").value);
+  const retailPrice = Number($("productRetail").value);
   const stock = Number($("productStock").value);
 
-  if (!name || price <= 0 || stock < 0) {
+  if (
+    !name ||
+    !Number.isFinite(mrp) ||
+    !Number.isFinite(retailPrice) ||
+    mrp <= 0 ||
+    retailPrice <= 0 ||
+    !Number.isInteger(stock) ||
+    stock < 0
+  ) {
     notify("Please enter valid product details.");
     return;
   }
 
+  if (retailPrice > mrp) {
+    if (!confirmAction("Retail price is higher than MRP. Continue?")) {
+      return;
+    }
+  }
+
+  const data = {
+    name,
+    sku,
+    mrp,
+    retailPrice,
+    price: retailPrice,
+    stock,
+    updatedAt: serverTimestamp()
+  };
+
   try {
-    await addDoc(collection(db, "products"), {
-      name,
-      sku: $("productSku").value.trim(),
-      price,
-      stock,
-      createdAt: serverTimestamp()
-    });
+    if (productId) {
+      await updateDoc(doc(db, "products", productId), data);
+      notify("Product updated successfully.");
+    } else {
+      await addDoc(collection(db, "products"), {
+        ...data,
+        createdAt: serverTimestamp()
+      });
+      notify("Product saved successfully.");
+    }
 
     await loadAllData();
     renderProducts();
-    notify("Product saved successfully.");
   } catch (error) {
-    notify("Could not save product: " + error.message);
+    console.error(error);
+    notify("Product could not be saved: " + error.message);
   }
 }
 
@@ -307,26 +367,70 @@ function drawProducts() {
     <table>
       <tr>
         <th>Product</th>
-        <th>Price</th>
+        <th>MRP</th>
+        <th>Retail</th>
         <th>Stock</th>
+        <th>Actions</th>
       </tr>
 
       ${products.map((product) => `
         <tr>
           <td>${escapeHTML(product.name)}</td>
-          <td>${money(product.price)}</td>
+          <td>${money(getMRP(product))}</td>
+          <td>${money(getRetail(product))}</td>
           <td>${Number(product.stock || 0)}</td>
+          <td>
+            <button type="button" data-edit="${product.id}">
+              EDIT
+            </button>
+            <button type="button" class="danger-btn"
+              data-delete="${product.id}">
+              DELETE
+            </button>
+          </td>
         </tr>
       `).join("")}
     </table>
   `;
+
+  list.querySelectorAll("[data-edit]").forEach((button) => {
+    button.onclick = () => {
+      const product = products.find(
+        (item) => item.id === button.dataset.edit
+      );
+      if (product) renderProducts(product);
+    };
+  });
+
+  list.querySelectorAll("[data-delete]").forEach((button) => {
+    button.onclick = () => deleteProduct(button.dataset.delete);
+  });
+}
+
+async function deleteProduct(id) {
+  const product = products.find((item) => item.id === id);
+  if (!product) return;
+
+  if (!confirmAction(
+    `WARNING!\n\nDelete "${product.name}" permanently?\n\nExisting saved bills will remain in bill history.`
+  )) return;
+
+  try {
+    await deleteDoc(doc(db, "products", id));
+    await loadAllData();
+    renderProducts();
+    notify("Product deleted.");
+  } catch (error) {
+    console.error(error);
+    notify("Could not delete product: " + error.message);
+  }
 }
 
 // BILLING
 function renderBilling() {
   cart = [];
 
-  pageContent.innerHTML = `
+  $("pageContent").innerHTML = `
     <h2>Create Customer Bill</h2>
 
     <form id="billForm">
@@ -341,14 +445,22 @@ function renderBilling() {
         <option value="">Choose product</option>
         ${products.map((product) => `
           <option value="${product.id}">
-            ${escapeHTML(product.name)} — ${money(product.price)}
+            ${escapeHTML(product.name)}
+            — Retail ${money(getRetail(product))}
             (Stock: ${Number(product.stock || 0)})
           </option>
         `).join("")}
       </select>
 
+      <label>Price Type</label>
+      <select id="billPriceType">
+        <option value="retail">Retail Price</option>
+        <option value="mrp">MRP</option>
+      </select>
+
       <label>Quantity</label>
-      <input id="billQuantity" type="number" min="1" step="1" value="1">
+      <input id="billQuantity" type="number"
+        min="1" step="1" value="1">
 
       <button type="button" id="addToCart">ADD TO BILL</button>
 
@@ -369,10 +481,10 @@ function renderBilling() {
       </select>
 
       <label>Discount (₹)</label>
-      <input id="billDiscount" type="number" min="0" step="0.01" value="0">
+      <input id="billDiscount" type="number"
+        min="0" step="0.01" value="0">
 
       <div id="billTotals"></div>
-
       <div id="paymentQR"></div>
 
       <button type="submit">SAVE BILL</button>
@@ -392,6 +504,7 @@ function renderBilling() {
 function addToCart() {
   const id = $("billProduct").value;
   const quantity = Number($("billQuantity").value);
+  const priceType = $("billPriceType").value;
   const product = products.find((item) => item.id === id);
 
   if (!product || !Number.isInteger(quantity) || quantity < 1) {
@@ -407,13 +520,24 @@ function addToCart() {
     return;
   }
 
+  const mrp = getMRP(product);
+  const retailPrice = getRetail(product);
+  const price = priceType === "mrp" ? mrp : retailPrice;
+
   if (existing) {
+    if (existing.priceType !== priceType) {
+      notify("This product is already added with another price type.");
+      return;
+    }
     existing.quantity += quantity;
   } else {
     cart.push({
       id: product.id,
       name: product.name,
-      price: Number(product.price),
+      mrp,
+      retailPrice,
+      priceType,
+      price,
       quantity
     });
   }
@@ -431,13 +555,16 @@ function drawCart() {
     <table>
       <tr>
         <th>Product</th>
+        <th>Price Type</th>
         <th>Qty</th>
         <th>Total</th>
         <th></th>
       </tr>
+
       ${cart.map((item, index) => `
         <tr>
           <td>${escapeHTML(item.name)}</td>
+          <td>${item.priceType === "mrp" ? "MRP" : "Retail"}</td>
           <td>${item.quantity}</td>
           <td>${money(item.price * item.quantity)}</td>
           <td>
@@ -462,8 +589,9 @@ function getBillTotals() {
     (sum, item) => sum + item.price * item.quantity, 0
   );
 
+  const discountInput = Number($("billDiscount")?.value || 0);
   const discount = Math.min(
-    Math.max(0, Number($("billDiscount")?.value || 0)),
+    Math.max(0, discountInput),
     subtotal
   );
 
@@ -512,16 +640,15 @@ function showPaymentQR() {
   area.innerHTML = settings.qrUrl
     ? `
       <h3>Scan to Pay</h3>
-      <img
-        src="${escapeHTML(settings.qrUrl)}"
+      <img src="${escapeHTML(settings.qrUrl)}"
         alt="Owner payment QR"
-        style="width:220px;max-width:100%;background:white;padding:10px;border-radius:10px"
-      >
+        style="width:220px;max-width:100%;background:white;padding:10px;border-radius:10px">
       <p>Complete payment and ask the owner to verify it.</p>
     `
     : "<p>Owner has not uploaded a payment QR yet.</p>";
 }
 
+// SAVE BILL AND REDUCE STOCK ATOMICALLY
 async function saveBill(event) {
   event.preventDefault();
 
@@ -533,54 +660,70 @@ async function saveBill(event) {
   const totals = getBillTotals();
   const paymentMethod = $("paymentMethod").value;
 
+  if (!Number.isFinite(totals.total) || totals.total < 0) {
+    notify("Invalid bill total.");
+    return;
+  }
+
   const paymentStatus =
     paymentMethod === "Cash" ? "Paid" : "Pending";
 
+  const billNumber = "PH-" + Date.now().toString().slice(-9);
+  const billRef = doc(collection(db, "bills"));
+
+  const billData = {
+    billNumber,
+    customerName: $("customerName").value.trim(),
+    customerMobile: $("customerMobile").value.trim(),
+    items: cart.map((item) => ({ ...item })),
+    ...totals,
+    paymentMethod,
+    paymentStatus,
+    date: new Date().toLocaleDateString("en-IN"),
+    createdAt: serverTimestamp()
+  };
+
   try {
-    // Recheck stock before saving.
-    const freshSnapshot = await getDocs(collection(db, "products"));
-    const freshProducts = freshSnapshot.docs.map((item) => ({
-      id: item.id,
-      ...item.data()
-    }));
+    await runTransaction(db, async (transaction) => {
+      const productRefs = cart.map((item) =>
+        doc(db, "products", item.id)
+      );
 
-    for (const item of cart) {
-      const fresh = freshProducts.find((product) => product.id === item.id);
+      const snapshots = [];
 
-      if (!fresh || Number(fresh.stock || 0) < item.quantity) {
-        throw new Error(`Insufficient stock for ${item.name}`);
+      for (const productRef of productRefs) {
+        snapshots.push(await transaction.get(productRef));
       }
-    }
 
-    const billNumber =
-      "PH-" + Date.now().toString().slice(-9);
+      for (let i = 0; i < cart.length; i++) {
+        const item = cart[i];
+        const snapshot = snapshots[i];
 
-    const billData = {
-      billNumber,
-      customerName: $("customerName").value.trim(),
-      customerMobile: $("customerMobile").value.trim(),
-      items: cart.map((item) => ({ ...item })),
-      ...totals,
-      paymentMethod,
-      paymentStatus,
-      date: new Date().toLocaleDateString("en-IN"),
-      createdAt: serverTimestamp()
-    };
+        if (!snapshot.exists()) {
+          throw new Error(`Product not found: ${item.name}`);
+        }
 
-    const billRef = await addDoc(
-      collection(db, "bills"),
-      billData
-    );
+        const currentStock = Number(snapshot.data().stock || 0);
 
-    for (const item of cart) {
-      const product = freshProducts.find((p) => p.id === item.id);
+        if (currentStock < item.quantity) {
+          throw new Error(`Insufficient stock for ${item.name}`);
+        }
+      }
 
-      await updateDoc(doc(db, "products", item.id), {
-        stock: Number(product.stock) - item.quantity
-      });
-    }
+      for (let i = 0; i < cart.length; i++) {
+        const item = cart[i];
+        const snapshot = snapshots[i];
+
+        transaction.update(productRefs[i], {
+          stock: Number(snapshot.data().stock || 0) - item.quantity
+        });
+      }
+
+      transaction.set(billRef, billData);
+    });
 
     await loadAllData();
+
     notify("Bill saved: " + billNumber);
 
     renderSavedBill({
@@ -594,20 +737,27 @@ async function saveBill(event) {
   }
 }
 
+// SAVED BILL RECEIPT
 function renderSavedBill(bill) {
-  pageContent.innerHTML = `
+  $("pageContent").innerHTML = `
     <div id="printArea">
-      <h2>PURGABHA HOUSE RJ 18</h2>
+      <h2>${escapeHTML(settings.businessName || "PURGABHA HOUSE RJ 18")}</h2>
       <p>Bill Number: ${escapeHTML(bill.billNumber)}</p>
       <p>Date: ${escapeHTML(bill.date)}</p>
       <p>Customer: ${escapeHTML(bill.customerName || "Walk-in")}</p>
       <p>Mobile: ${escapeHTML(bill.customerMobile || "-")}</p>
 
       <table>
-        <tr><th>Product</th><th>Qty</th><th>Amount</th></tr>
+        <tr>
+          <th>Product</th>
+          <th>Price</th>
+          <th>Qty</th>
+          <th>Amount</th>
+        </tr>
         ${bill.items.map((item) => `
           <tr>
             <td>${escapeHTML(item.name)}</td>
+            <td>${money(item.price)}</td>
             <td>${item.quantity}</td>
             <td>${money(item.price * item.quantity)}</td>
           </tr>
@@ -625,17 +775,20 @@ function renderSavedBill(bill) {
 
     <button id="printBill">PRINT BILL</button>
     <button id="newBill">NEW BILL</button>
+    <button id="backHistory">BILL HISTORY</button>
   `;
 
   $("printBill").onclick = printReceipt;
   $("newBill").onclick = () => showPage("billing");
+  $("backHistory").onclick = () => showPage("history");
 }
 
 // HISTORY
 function renderHistory() {
-  pageContent.innerHTML = `
+  $("pageContent").innerHTML = `
     <h2>Bill History</h2>
-    <input id="billSearch" placeholder="Search bill number or customer">
+    <input id="billSearch"
+      placeholder="Search bill number or customer">
     <div id="historyList"></div>
   `;
 
@@ -648,7 +801,8 @@ function drawHistory() {
 
   const filtered = bills.filter((bill) =>
     String(bill.billNumber || "").toLowerCase().includes(search) ||
-    String(bill.customerName || "").toLowerCase().includes(search)
+    String(bill.customerName || "").toLowerCase().includes(search) ||
+    String(bill.customerMobile || "").toLowerCase().includes(search)
   );
 
   $("historyList").innerHTML = filtered.length ? `
@@ -659,6 +813,7 @@ function drawHistory() {
         <th>Total</th>
         <th>Payment</th>
         <th>Status</th>
+        <th>Actions</th>
       </tr>
 
       ${filtered.map((bill) => `
@@ -667,30 +822,107 @@ function drawHistory() {
           <td>${escapeHTML(bill.customerName || "Walk-in")}</td>
           <td>${money(bill.total)}</td>
           <td>${escapeHTML(bill.paymentMethod)}</td>
+          <td>${escapeHTML(bill.paymentStatus)}</td>
           <td>
-            ${escapeHTML(bill.paymentStatus)}
+            <button data-view="${bill.id}">VIEW</button>
             ${bill.paymentStatus === "Pending"
               ? `<button data-paid="${bill.id}">MARK PAID</button>`
               : ""}
+            <button class="danger-btn"
+              data-delete-bill="${bill.id}">
+              DELETE
+            </button>
           </td>
         </tr>
       `).join("")}
     </table>
   ` : "<p>No bills found.</p>";
 
-  $("historyList").querySelectorAll("[data-paid]").forEach((button) => {
-    button.onclick = async () => {
-      if (!confirm("Have you verified the payment?")) return;
-
-      await updateDoc(doc(db, "bills", button.dataset.paid), {
-        paymentStatus: "Paid"
-      });
-
-      await loadAllData();
-      drawHistory();
-      notify("Payment marked as paid.");
+  $("historyList").querySelectorAll("[data-view]").forEach((button) => {
+    button.onclick = () => {
+      const bill = bills.find((item) => item.id === button.dataset.view);
+      if (bill) renderSavedBill(bill);
     };
   });
+
+  $("historyList").querySelectorAll("[data-paid]").forEach((button) => {
+    button.onclick = async () => {
+      if (!confirmAction("Have you verified the payment?")) return;
+
+      try {
+        await updateDoc(doc(db, "bills", button.dataset.paid), {
+          paymentStatus: "Paid"
+        });
+
+        await loadAllData();
+        drawHistory();
+        notify("Payment marked as paid.");
+      } catch (error) {
+        notify("Update failed: " + error.message);
+      }
+    };
+  });
+
+  $("historyList").querySelectorAll("[data-delete-bill]").forEach((button) => {
+    button.onclick = () => deleteBill(button.dataset.deleteBill);
+  });
+}
+
+// DELETE BILL AND RESTORE STOCK ATOMICALLY
+async function deleteBill(billId) {
+  const bill = bills.find((item) => item.id === billId);
+  if (!bill) return;
+
+  const warning =
+    `WARNING!\n\nDelete bill ${bill.billNumber} permanently?\n\n` +
+    `Total: ${money(bill.total)}\n\n` +
+    `Its items will be returned to stock where the products still exist. ` +
+    `The bill will disappear from reports.`;
+
+  if (!confirmAction(warning)) return;
+
+  try {
+    await runTransaction(db, async (transaction) => {
+      const billRef = doc(db, "bills", billId);
+      const freshBill = await transaction.get(billRef);
+
+      if (!freshBill.exists()) {
+        throw new Error("This bill has already been deleted.");
+      }
+
+      const items = freshBill.data().items || [];
+      const productRefs = items.map((item) =>
+        doc(db, "products", item.id)
+      );
+
+      const productSnapshots = [];
+
+      for (const productRef of productRefs) {
+        productSnapshots.push(await transaction.get(productRef));
+      }
+
+      for (let i = 0; i < items.length; i++) {
+        if (!productSnapshots[i].exists()) continue;
+
+        const currentStock = Number(
+          productSnapshots[i].data().stock || 0
+        );
+
+        transaction.update(productRefs[i], {
+          stock: currentStock + Number(items[i].quantity || 0)
+        });
+      }
+
+      transaction.delete(billRef);
+    });
+
+    await loadAllData();
+    renderHistory();
+    notify("Bill deleted and stock updated.");
+  } catch (error) {
+    console.error(error);
+    notify("Bill deletion failed: " + error.message);
+  }
 }
 
 // REPORTS
@@ -707,7 +939,7 @@ function renderReports() {
     .filter((bill) => bill.paymentStatus === "Pending")
     .reduce((sum, bill) => sum + Number(bill.total || 0), 0);
 
-  pageContent.innerHTML = `
+  $("pageContent").innerHTML = `
     <h2>Sales Reports</h2>
 
     <div class="stat-card">
@@ -736,31 +968,27 @@ function renderReports() {
 
 // PAYMENT QR SETTINGS
 function renderPayment() {
-  pageContent.innerHTML = `
+  $("pageContent").innerHTML = `
     <h2>Online Payment QR</h2>
-
     <p>Upload your store's payment QR image.</p>
 
     <label>Select QR Image</label>
-    <input type="file" id="qrFile" accept="image/png,image/jpeg,image/webp">
+    <input type="file" id="qrFile"
+      accept="image/png,image/jpeg,image/webp">
 
     <button id="uploadQR">UPLOAD QR</button>
 
     <div id="qrPreview"></div>
 
-    <button id="deleteQR" class="danger-btn">
-      DELETE QR
-    </button>
+    <button id="deleteQR" class="danger-btn">DELETE QR</button>
   `;
 
   if (settings.qrUrl) {
     $("qrPreview").innerHTML = `
       <br>
-      <img
-        src="${escapeHTML(settings.qrUrl)}"
+      <img src="${escapeHTML(settings.qrUrl)}"
         alt="Payment QR"
-        style="width:220px;max-width:100%;background:white;padding:10px"
-      >
+        style="width:220px;max-width:100%;background:white;padding:10px">
     `;
   }
 
@@ -787,17 +1015,19 @@ async function uploadQR() {
   }
 
   try {
-    const imageRef = ref(storage, "payment-qr/" + currentUser.uid + "/store-qr");
+    const imageRef = ref(
+      storage,
+      "payment-qr/" + currentUser.uid + "/store-qr"
+    );
 
     await uploadBytes(imageRef, file);
     const url = await getDownloadURL(imageRef);
-
-    settings.qrUrl = url;
 
     await setDoc(doc(db, "settings", "store"), {
       qrUrl: url
     }, { merge: true });
 
+    settings.qrUrl = url;
     renderPayment();
     notify("Payment QR uploaded successfully.");
   } catch (error) {
@@ -812,10 +1042,13 @@ async function deleteQR() {
     return;
   }
 
-  if (!confirm("Delete the payment QR?")) return;
+  if (!confirmAction("WARNING! Delete the payment QR?")) return;
 
   try {
-    const imageRef = ref(storage, "payment-qr/" + currentUser.uid + "/store-qr");
+    const imageRef = ref(
+      storage,
+      "payment-qr/" + currentUser.uid + "/store-qr"
+    );
 
     await deleteObject(imageRef);
 
@@ -833,7 +1066,7 @@ async function deleteQR() {
 
 // PRINTER
 function renderPrinter() {
-  pageContent.innerHTML = `
+  $("pageContent").innerHTML = `
     <h2>Printer Settings</h2>
 
     <label>Choose paper layout</label>
@@ -844,7 +1077,6 @@ function renderPrinter() {
     </select>
 
     <br><br>
-
     <button id="savePrinter">SAVE SETTINGS</button>
     <button id="testPrint">TEST PRINT</button>
 
@@ -856,11 +1088,15 @@ function renderPrinter() {
   $("savePrinter").onclick = async () => {
     settings.printerSize = $("printerSize").value;
 
-    await setDoc(doc(db, "settings", "store"), {
-      printerSize: settings.printerSize
-    }, { merge: true });
+    try {
+      await setDoc(doc(db, "settings", "store"), {
+        printerSize: settings.printerSize
+      }, { merge: true });
 
-    notify("Printer setting saved.");
+      notify("Printer setting saved.");
+    } catch (error) {
+      notify("Could not save setting: " + error.message);
+    }
   };
 
   $("testPrint").onclick = () => window.print();
@@ -909,6 +1145,7 @@ function printReceipt() {
   `);
 
   printWindow.document.close();
+
   printWindow.onload = () => {
     printWindow.focus();
     printWindow.print();
@@ -917,21 +1154,24 @@ function printReceipt() {
 
 // BUSINESS SETTINGS
 function renderSettings() {
-  pageContent.innerHTML = `
+  $("pageContent").innerHTML = `
     <h2>Business Details</h2>
 
     <form id="businessForm">
       <label>Business Name</label>
-      <input id="businessName" value="${escapeHTML(settings.businessName || "PURGABHA HOUSE RJ 18")}">
+      <input id="businessName"
+        value="${escapeHTML(settings.businessName || "PURGABHA HOUSE RJ 18")}">
 
       <label>Business Address</label>
       <textarea id="businessAddress">${escapeHTML(settings.businessAddress || "")}</textarea>
 
       <label>Contact Number</label>
-      <input id="businessPhone" value="${escapeHTML(settings.businessPhone || "")}">
+      <input id="businessPhone"
+        value="${escapeHTML(settings.businessPhone || "")}">
 
       <label>GSTIN (Optional)</label>
-      <input id="businessGSTIN" value="${escapeHTML(settings.businessGSTIN || "")}">
+      <input id="businessGSTIN"
+        value="${escapeHTML(settings.businessGSTIN || "")}">
 
       <button type="submit">SAVE BUSINESS DETAILS</button>
     </form>
@@ -940,19 +1180,23 @@ function renderSettings() {
   $("businessForm").onsubmit = async (event) => {
     event.preventDefault();
 
-    settings.businessName = $("businessName").value.trim();
-    settings.businessAddress = $("businessAddress").value.trim();
-    settings.businessPhone = $("businessPhone").value.trim();
-    settings.businessGSTIN = $("businessGSTIN").value.trim();
+    const data = {
+      businessName: $("businessName").value.trim(),
+      businessAddress: $("businessAddress").value.trim(),
+      businessPhone: $("businessPhone").value.trim(),
+      businessGSTIN: $("businessGSTIN").value.trim()
+    };
 
-    await setDoc(doc(db, "settings", "store"), {
-      businessName: settings.businessName,
-      businessAddress: settings.businessAddress,
-      businessPhone: settings.businessPhone,
-      businessGSTIN: settings.businessGSTIN
-    }, { merge: true });
+    try {
+      await setDoc(doc(db, "settings", "store"), data, {
+        merge: true
+      });
 
-    notify("Business details saved.");
+      settings = { ...settings, ...data };
+      notify("Business details saved.");
+    } catch (error) {
+      notify("Could not save details: " + error.message);
+    }
   };
 }
 
