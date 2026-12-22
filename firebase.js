@@ -9,6 +9,11 @@ import {
   getFirestore
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
+import {
+  getStorage
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-storage.js";
+
+// FIREBASE CONFIG
 const firebaseConfig = {
   apiKey: "AIzaSyD2GjoluayzgQJV5CbhRb--SPklyVznxRA",
   authDomain: "purgabha-rj18-billing.firebaseapp.com",
@@ -19,7 +24,12 @@ const firebaseConfig = {
   measurementId: "G-S7XSMPYER9"
 };
 
+// INITIALIZE FIREBASE
 const app = initializeApp(firebaseConfig);
 
+// EXPORT SERVICES
 export const auth = getAuth(app);
 export const db = getFirestore(app);
+export const storage = getStorage(app);
+
+console.log("PURGABHA BILLING FIREBASE CONNECTED");
