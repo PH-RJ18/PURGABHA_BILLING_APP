@@ -1,0 +1,138 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#171717">
+
+  <title>PURGABHA HOUSE RJ 18 | Billing</title>
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+  <div id="app">
+
+    <!-- LOGIN SCREEN -->
+    <section id="loginScreen" class="login-screen">
+
+      <div class="brand">
+        <h1>PURGABHA</h1>
+        <p>HOUSE RJ 18</p>
+        <span>OFFICIAL BILLING SYSTEM</span>
+      </div>
+
+      <div class="login-box">
+        <h2>Owner Login</h2>
+        <p>Welcome back!</p>
+
+        <form id="loginForm">
+
+          <label>Email Address</label>
+          <input
+            type="email"
+            id="email"
+            placeholder="Enter owner email"
+            required
+          >
+
+          <label>Password</label>
+          <input
+            type="password"
+            id="password"
+            placeholder="Enter password"
+            required
+          >
+
+          <button type="submit" id="loginBtn">
+            LOGIN TO DASHBOARD
+          </button>
+
+          <p id="loginMessage"></p>
+
+        </form>
+      </div>
+
+    </section>
+
+    <!-- MAIN DASHBOARD -->
+    <section id="dashboardScreen" hidden>
+
+      <header class="topbar">
+        <div>
+          <h2>PURGABHA</h2>
+          <small>HOUSE RJ 18</small>
+        </div>
+
+        <button id="logoutBtn">LOGOUT</button>
+      </header>
+
+      <main class="dashboard">
+
+        <div class="welcome">
+          <h1>Dashboard</h1>
+          <p>Manage your store billing</p>
+        </div>
+
+        <div class="stats">
+
+          <div class="stat-card">
+            <span>Today's Sales</span>
+            <h2 id="todaySales">₹0.00</h2>
+          </div>
+
+          <div class="stat-card">
+            <span>Total Bills</span>
+            <h2 id="totalBills">0</h2>
+          </div>
+
+          <div class="stat-card">
+            <span>Total Products</span>
+            <h2 id="totalProducts">0</h2>
+          </div>
+
+        </div>
+
+        <div class="action-grid">
+
+          <button class="action-card" data-page="billing">
+            <span>＋</span>
+            CREATE NEW BILL
+          </button>
+
+          <button class="action-card" data-page="products">
+            <span>▣</span>
+            MANAGE PRODUCTS
+          </button>
+
+          <button class="action-card" data-page="history">
+            <span>◷</span>
+            BILL HISTORY
+          </button>
+
+          <button class="action-card" data-page="reports">
+            <span>▤</span>
+            SALES REPORTS
+          </button>
+
+        </div>
+
+        <section id="pageContent" class="page-content">
+          <h2>Recent Activity</h2>
+          <p>Your recent bills will appear here.</p>
+        </section>
+
+      </main>
+
+    </section>
+
+  </div>
+
+  <script type="module" src="app.js"></script>
+
+</body>
+</html>
